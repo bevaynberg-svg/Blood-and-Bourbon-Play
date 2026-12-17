@@ -1,0 +1,42 @@
+name: Deploy Blood and Bourbon
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download and extract game
+        run: |
+          curl -fL --retry 3 "https://github.com/bevaynberg-svg/Blood-and-Bourbon-Play/releases/download/v1.0-web/Blood-and-Bourbon-Web.zip" -o game.zip
+          unzip -q game.zip -d extracted
+          ROOT=$(dirname "$(find extracted -name index.html -type f -print -quit)")
+          test -f "$ROOT/index.html"
+          test -d "$ROOT/Build"
+          mkdir -p site
+          cp -a "$ROOT/." site/
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
